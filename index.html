@@ -357,6 +357,9 @@
     function startGame(mode, targetFile) {
       state.mode = mode;
       state.targetFile = targetFile || "./targets.mind";
+      state.qrLockedId = null;
+      if (state.qrDetectorTimer) clearInterval(state.qrDetectorTimer);
+      state.qrDetectorTimer = null;
       state.score = 0;
       state.missions = [drawMission(), drawMission()];
       document.getElementById("goal-val").textContent = state.goal;
