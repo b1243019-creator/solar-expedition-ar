@@ -49,16 +49,16 @@
 
   <script>
     const CARDS = [
-      { id: 0, zh: "太陽", en: "SUN", tag: "充電 +3 能量｜恆星", c1: "#f59e0b", c2: "#fef08a", bg: "#1c1206", style: "sun" },
-      { id: 1, zh: "水星", en: "MERCURY", tag: "充電 +2｜橘色岩質樣本", c1: "#9ca3af", c2: "#4b5563", bg: "#111827", style: "craters" },
-      { id: 2, zh: "金星", en: "VENUS", tag: "充電 +2｜橘色岩質樣本", c1: "#eab308", c2: "#a16207", bg: "#1a1506", style: "swirl" },
-      { id: 3, zh: "地球", en: "EARTH", tag: "充電 +2｜橘色岩質樣本", c1: "#2563eb", c2: "#16a34a", bg: "#081426", style: "earth" },
-      { id: 4, zh: "火星", en: "MARS", tag: "充電 +2｜橘色岩質樣本", c1: "#dc2626", c2: "#7f1d1d", bg: "#1f0b0b", style: "craters" },
-      { id: 5, zh: "小行星帶", en: "ASTEROID BELT", tag: "充電 +1｜經過須付 1 能量", c1: "#78716c", c2: "#d6d3d1", bg: "#141210", style: "belt" },
-      { id: 6, zh: "木星", en: "JUPITER", tag: "充電 +1｜藍色氣體樣本", c1: "#d97706", c2: "#fed7aa", bg: "#1c1208", style: "bands" },
-      { id: 7, zh: "土星", en: "SATURN", tag: "充電 +1｜藍色氣體樣本", c1: "#ca8a04", c2: "#fef08a", bg: "#1a1608", style: "ring" },
-      { id: 8, zh: "天王星", en: "URANUS", tag: "充電 +0｜藍色冰晶樣本", c1: "#06b6d4", c2: "#a5f3fc", bg: "#061a21", style: "tilt" },
-      { id: 9, zh: "海王星", en: "NEPTUNE", tag: "充電 +0｜藍色冰晶樣本", c1: "#1d4ed8", c2: "#60a5fa", bg: "#071029", style: "storm" }
+      { id: 0, zh: "太陽", en: "SUN", tag: "恆星｜太陽系中心", c1: "#f59e0b", c2: "#fef08a", bg: "#1c1206", style: "sun" },
+      { id: 1, zh: "水星", en: "MERCURY", tag: "類地行星｜岩質", c1: "#9ca3af", c2: "#4b5563", bg: "#111827", style: "craters" },
+      { id: 2, zh: "金星", en: "VENUS", tag: "類地行星｜岩質", c1: "#eab308", c2: "#a16207", bg: "#1a1506", style: "swirl" },
+      { id: 3, zh: "地球", en: "EARTH", tag: "起點｜類地行星｜岩質", c1: "#2563eb", c2: "#16a34a", bg: "#081426", style: "earth" },
+      { id: 4, zh: "火星", en: "MARS", tag: "類地行星｜岩質", c1: "#dc2626", c2: "#7f1d1d", bg: "#1f0b0b", style: "craters" },
+      { id: 5, zh: "小行星帶", en: "ASTEROID BELT", tag: "特殊區域｜碎石觀察", c1: "#78716c", c2: "#d6d3d1", bg: "#141210", style: "belt" },
+      { id: 6, zh: "木星", en: "JUPITER", tag: "類木行星｜氣體／冰質", c1: "#d97706", c2: "#fed7aa", bg: "#1c1208", style: "bands" },
+      { id: 7, zh: "土星", en: "SATURN", tag: "類木行星｜氣體／冰質", c1: "#ca8a04", c2: "#fef08a", bg: "#1a1608", style: "ring" },
+      { id: 8, zh: "天王星", en: "URANUS", tag: "類木行星｜氣體／冰質", c1: "#06b6d4", c2: "#a5f3fc", bg: "#061a21", style: "tilt" },
+      { id: 9, zh: "海王星", en: "NEPTUNE", tag: "類木行星｜氣體／冰質", c1: "#1d4ed8", c2: "#60a5fa", bg: "#071029", style: "storm" }
     ];
 
     // 固定種子亂數（確保每張卡片的幾何特徵點完全不同且穩定）

@@ -136,6 +136,7 @@
       <div style="display:flex; flex-direction:column; gap:10px;">
         <button onclick="startGame('ar')">啟動實體 AR 掃描模式</button>
         <button class="secondary" onclick="startGame('sim')">模擬測試模式（無圖卡可用）</button>
+        <a href="./map.html" style="border-radius:8px;padding:10px 16px;background:#334155;color:#fff;text-decoration:none;font-weight:600;">開啟可列印地圖與規則</a>
       </div>
     </div>
   </div>
@@ -170,7 +171,16 @@
     <div id="panel-info" style="font-size:13px; color:#cbd5e1; margin-bottom:12px;"></div>
     <div id="quiz-actions" class="action-btns">
       <button class="success" onclick="startQuiz(1)">AR 實地探測（答 1 題）</button>
-      <button class="warning" onclick="startQuiz(2)">同星加碼（-1 能量答 2 題）</button>
+      <button class="warning" onclick="openManualPlanetPicker()">辨識不準？手動選卡</button>
+    </div>
+  </div>
+
+  <div id="manual-picker" class="overlay hidden">
+    <div class="modal-box">
+      <h3>手動選擇實體卡牌</h3>
+      <p style="font-size:13px;color:#94a3b8;">若相機辨識成其他天體，請直接選擇你手上／地圖上的卡牌。</p>
+      <div id="manual-picker-options" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;"></div>
+      <button class="outline" style="width:100%;margin-top:12px;" onclick="closeModal('manual-picker')">關閉</button>
     </div>
   </div>
 
@@ -207,6 +217,7 @@
         <button style="flex:1;" onclick="generateQR()">產生 QR Code</button>
         <a id="cards-link" class="success" style="flex:1; border-radius:8px; padding:10px 16px; color:#fff;" href="./card_generator.html" target="_blank">開啟實體卡牌產生器</a>
       </div>
+      <a class="outline" style="display:block;text-decoration:none;color:#fff;padding:10px;margin-top:10px;border-radius:8px;" href="./map.html" target="_blank">開啟／列印地圖與規則</a>
       <button class="outline" style="width:100%; margin-top:10px;" onclick="closeModal('qr-modal')">關閉</button>
     </div>
   </div>
@@ -236,7 +247,7 @@
     // ==========================================
     const PLANETS = [
       { id: 0, name: "太陽", type: "恆星（無樣本）", color: "#f59e0b", core: "#fef08a", atmo: "#fbbf24", radius: 0.45, hasQuiz: false,
-        desc: "太陽系中心恆星，提供光與熱。停在太陽可獲得 +3 能量。" },
+        desc: "太陽系中心恆星，提供光與熱，是太陽系的能量來源。" },
       { id: 1, name: "水星", type: "類地行星（橘色樣本）", color: "#9ca3af", core: "#ef4444", atmo: "#cbd5e1", radius: 0.22, hasQuiz: true,
         desc: "最靠近太陽的行星，幾乎無大氣層，日夜溫差極大。" },
       { id: 2, name: "金星", type: "類地行星（橘色樣本）", color: "#eab308", core: "#f97316", atmo: "#fde047", radius: 0.30, hasQuiz: true,
@@ -246,7 +257,7 @@
       { id: 4, name: "火星", type: "類地行星（橘色樣本）", color: "#dc2626", core: "#b91c1c", atmo: "#fca5a5", radius: 0.26, hasQuiz: true,
         desc: "表面富含氧化鐵而呈紅色，大氣稀薄且以二氧化碳為主。" },
       { id: 5, name: "小行星帶", type: "特殊區域（無樣本）", color: "#78716c", core: "#57534e", atmo: "#a8a29e", radius: 0.2, hasQuiz: false,
-        desc: "位於火星與木星之間的岩石碎塊帶。經過或停留須支付 1 能量開防護盾。" },
+        desc: "位於火星與木星之間的岩石碎塊帶，可觀察碎石與軌道分布。" },
       { id: 6, name: "木星", type: "類木行星（藍色樣本）", color: "#d97706", core: "#78350f", atmo: "#fed7aa", radius: 0.48, hasQuiz: true,
         desc: "太陽系體積與質量最大的行星，主要由氫與氦組成，有著名的大紅斑。" },
       { id: 7, name: "土星", type: "類木行星（藍色樣本）", color: "#ca8a04", core: "#713f12", atmo: "#fef08a", radius: 0.42, hasQuiz: true, hasRing: true,
@@ -287,7 +298,7 @@
         { q: "天王星與海王星外觀呈現藍綠色或藍色，主要與大氣中的哪種氣體有關？", opts: ["氧氣", "甲烷", "氮氣", "水蒸氣"], ans: 1, exp: "大氣中的甲烷會吸收紅光、反射藍綠光，使兩顆冰巨星呈現藍色調。" }
       ],
       9: [
-        { q: "在《星際探測紀元》規則中，停在海王星充電只能獲得 +0 能量，對應到哪項地科原理？", opts: ["海王星會吸收所有電力", "距離太陽越遠，單位面積接收到的太陽輻射越弱", "海王星上沒有空氣", "海王星自轉太快"], ans: 1, exp: "太陽輻射強度與距離平方成反比，海王星距離太陽約 30 AU，日照極度微弱。" },
+        { q: "海王星距離太陽非常遠，這與它接收到的太陽輻射有何關係？", opts: ["海王星會吸收所有輻射", "距離太陽越遠，單位面積接收到的太陽輻射越弱", "海王星上沒有空氣", "海王星自轉太快"], ans: 1, exp: "太陽輻射強度隨距離增加而減弱，海王星距離太陽約 30 AU，日照極度微弱。" },
         { q: "下列哪一顆行星的公轉週期（繞太陽一圈的時間）最長？", opts: ["水星", "地球", "木星", "海王星"], ans: 3, exp: "根據克卜勒行星運動定律，距離太陽越遠的行星公轉週期越長，海王星公轉一圈約需 165 地球年。" }
       ]
     };
@@ -451,7 +462,7 @@
       document.getElementById("planet-panel").classList.remove("hidden");
       document.getElementById("panel-name").textContent = `[${p.id}] ${p.name}`;
       document.getElementById("panel-type").textContent = p.type;
-      document.getElementById("panel-info").textContent = p.desc;
+      document.getElementById("panel-info").textContent = `辨識候選：${p.name}。如果相機辨識錯了，請按「手動選卡」。` + p.desc;
 
       document.getElementById("layer-controls").classList.toggle("hidden", !p.hasQuiz);
       document.getElementById("quiz-actions").classList.toggle("hidden", !p.hasQuiz);
@@ -594,6 +605,20 @@
 
     function closeModal(id) {
       document.getElementById(id).classList.add("hidden");
+    }
+
+    function openManualPlanetPicker() {
+      const container = document.getElementById("manual-picker-options");
+      container.innerHTML = PLANETS.map(p =>
+        `<button class="option-btn" onclick="selectManualPlanet(${p.id})">[${p.id}] ${p.name}</button>`
+      ).join("");
+      document.getElementById("manual-picker").classList.remove("hidden");
+    }
+
+    function selectManualPlanet(id) {
+      closeModal("manual-picker");
+      state.currentPlanetId = id;
+      onPlanetDetected(id);
     }
 
     function openQR() {

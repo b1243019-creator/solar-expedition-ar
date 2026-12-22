@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>太陽系探險地圖</title>
+  <style>
+    *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
+    body{margin:0;background:#eef3f8;color:#172033}
+    header{padding:18px 24px;background:#10263f;color:white}
+    header h1{margin:0 0 4px;font-size:26px} header p{margin:0;color:#b9d3ea}
+    main{max-width:1100px;margin:auto;padding:20px}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+    button,a.button{border:0;border-radius:8px;padding:10px 14px;background:#2563eb;color:white;text-decoration:none;font-weight:700}
+    .map{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;border:3px solid #173f64;border-radius:16px;padding:14px;background:white}
+    .tile{min-height:150px;border:2px solid #d1dae7;border-radius:12px;padding:8px;text-align:center;display:flex;flex-direction:column;justify-content:space-between;background:#f8fafc}
+    .tile.sun{background:#fff2b8;border-color:#f59e0b}.tile.rock{background:#fff0e8}.tile.ice{background:#e9f7ff}.tile.special{background:#ecebea}
+    .num{font-size:12px;color:#64748b}.name{font-weight:800;font-size:18px}.action{font-size:12px;color:#475569}
+    .rules{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+    .rule{background:white;border:1px solid #dbe3ee;border-radius:12px;padding:14px}
+    .rule h2{font-size:18px;margin:0 0 8px;color:#1d4ed8}.rule ol,.rule ul{margin:0;padding-left:20px}
+    .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-top:12px}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+    .rockdot{background:#f97316}.icedot{background:#38bdf8}.startdot{background:#facc15}
+    @media(max-width:900px){.map{grid-template-columns:repeat(5,1fr)}.rules{grid-template-columns:1fr}}
+    @media print{
+      header{background:white;color:#172033;border-bottom:2px solid #172033}
+      header p{color:#475569}.toolbar{display:none}main{padding:0}.map{gap:5px;padding:8px}.tile{min-height:115px}
+    }
+  </style>
+</head>
+<body>
+  <header><h1>太陽系探險地圖</h1><p>擲骰移動、掃描實體卡牌、回答問題、完成任務</p></header>
+  <main>
+    <div class="toolbar">
+      <button onclick="window.print()">列印地圖與規則</button>
+      <a class="button" href="./index.html">回到手機 AR 網站</a>
+      <a class="button" href="./card_generator.html">製作／列印卡牌</a>
+    </div>
+    <div class="map">
+      <section class="tile sun"><span class="num">0</span><span class="name">太陽</span><span class="action">恆星學習點</span></section>
+      <section class="tile rock"><span class="num">1</span><span class="name">水星</span><span class="action">掃卡＋1 題</span></section>
+      <section class="tile rock"><span class="num">2</span><span class="name">金星</span><span class="action">掃卡＋1 題</span></section>
+      <section class="tile rock"><span class="num">3</span><span class="name">地球</span><span class="action">起點／掃卡</span></section>
+      <section class="tile rock"><span class="num">4</span><span class="name">火星</span><span class="action">掃卡＋1 題</span></section>
+      <section class="tile special"><span class="num">5</span><span class="name">小行星帶</span><span class="action">觀察碎石帶</span></section>
+      <section class="tile ice"><span class="num">6</span><span class="name">木星</span><span class="action">掃卡＋1 題</span></section>
+      <section class="tile ice"><span class="num">7</span><span class="name">土星</span><span class="action">掃卡＋1 題</span></section>
+      <section class="tile ice"><span class="num">8</span><span class="name">天王星</span><span class="action">掃卡＋1 題</span></section>
+      <section class="tile ice"><span class="num">9</span><span class="name">海王星</span><span class="action">掃卡＋1 題</span></section>
+    </div>
+    <div class="legend">
+      <span><i class="dot rockdot"></i>橘色：岩質／類地行星</span>
+      <span><i class="dot icedot"></i>藍色：氣體／冰質／類木行星</span>
+      <span><i class="dot startdot"></i>起點：地球</span>
+    </div>
+    <div class="rules">
+      <section class="rule"><h2>1 遊戲準備</h2><ol><li>列印地圖與 10 張卡牌。</li><li>每位玩家棋子放地球（格 3）。</li><li>手機開啟本網站並允許相機。</li><li>決定目標：完成 2～4 個學習任務。</li></ol></section>
+      <section class="rule"><h2>2 每回合</h2><ol><li>擲骰 1～6，選向太陽或海王星移動。</li><li>棋子不能在同一次移動折返。</li><li>停在可掃描格時，用手機掃對應卡牌。</li><li>確認卡名正確後回答 1 題。</li></ol></section>
+      <section class="rule"><h2>3 得分與結束</h2><ul><li>答對：在紀錄表打 1 點，並可領取／拿走 1 顆對應實體樣本（可選）。</li><li>答錯：閱讀解析，不扣分。</li><li>達成約定任務數後進行最後一輪；完成任務數最多者獲勝。</li></ul></section>
+    </div>
+  </main>
+</body>
+</html>
