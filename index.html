@@ -8,6 +8,7 @@
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
     body { margin: 0; overflow: hidden; background: #0b0f19; color: #f1f5f9; }
@@ -466,34 +467,66 @@
       });
     }
 
+    function applyQrValue(rawValue) {
+      const match = /^SOLAR-CARD:(\d)$/.exec((rawValue || "").trim());
+      if (!match) return false;
+      const id = Number(match[1]);
+      if (!PLANETS[id]) return false;
+      state.qrLockedId = id;
+      document.getElementById("ar-diagnostic").textContent =
+        `辨識診斷：QR 確認卡片 [${id}] ${PLANETS[id].name}`;
+      onPlanetDetected(id);
+      return true;
+    }
+
     function startQrCardDetector() {
-      if (!("BarcodeDetector" in window)) {
-        document.getElementById("ar-diagnostic").textContent =
-          "辨識診斷：此瀏覽器不支援 QR 即時辨識；可使用手動選卡";
-        return;
+      const barcodeDetectorSupported = "BarcodeDetector" in window;
+      let detector = null;
+      if (barcodeDetectorSupported) {
+        try {
+          detector = new BarcodeDetector({ formats: ["qr_code"] });
+        } catch (_) {}
       }
 
-      const detector = new BarcodeDetector({ formats: ["qr_code"] });
+      const qrCanvas = document.createElement("canvas");
+      const qrContext = qrCanvas.getContext("2d", { willReadFrequently: true });
       if (state.qrDetectorTimer) clearInterval(state.qrDetectorTimer);
       state.qrDetectorTimer = setInterval(async () => {
         if (state.qrLockedId !== null) return;
         const video = document.querySelector("#scene-container video");
-        if (!video || video.readyState < 2) return;
-        try {
-          const barcodes = await detector.detect(video);
-          for (const barcode of barcodes) {
-            const match = /^SOLAR-CARD:(\d)$/.exec((barcode.rawValue || "").trim());
-            if (!match) continue;
-            const id = Number(match[1]);
-            if (!PLANETS[id]) continue;
-            state.qrLockedId = id;
-            document.getElementById("ar-diagnostic").textContent =
-              `辨識診斷：QR 確認卡片 [${id}] ${PLANETS[id].name}`;
-            onPlanetDetected(id);
-            return;
-          }
-        } catch (_) {}
+        if (!video || video.readyState < 2 || !video.videoWidth) return;
+
+        if (detector) {
+          try {
+            const barcodes = await detector.detect(video);
+            for (const barcode of barcodes) {
+              if (applyQrValue(barcode.rawValue)) return;
+            }
+          } catch (_) {}
+        }
+
+        if (typeof jsQR === "undefined") {
+          document.getElementById("ar-diagnostic").textContent =
+            "辨識診斷：QR 掃描函式庫尚未載入";
+          return;
+        }
+
+        const maxWidth = 640;
+        const scale = Math.min(1, maxWidth / video.videoWidth);
+        qrCanvas.width = Math.round(video.videoWidth * scale);
+        qrCanvas.height = Math.round(video.videoHeight * scale);
+        qrContext.drawImage(video, 0, 0, qrCanvas.width, qrCanvas.height);
+        const imageData = qrContext.getImageData(0, 0, qrCanvas.width, qrCanvas.height);
+        const result = jsQR(imageData.data, imageData.width, imageData.height, {
+          inversionAttempts: "attemptBoth"
+        });
+        if (result) applyQrValue(result.data);
       }, 650);
+
+      document.getElementById("ar-diagnostic").textContent =
+        detector
+          ? "辨識診斷：QR 掃描已啟動（優先使用瀏覽器辨識）"
+          : "辨識診斷：QR 掃描已啟動（相容模式）";
     }
 
     function initSimScene() {
