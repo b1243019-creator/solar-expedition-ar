@@ -3,106 +3,118 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>太陽系探險桌遊地圖</title>
+  <title>太陽系大富翁地圖</title>
   <style>
     *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
-    body{margin:0;background:#edf2f7;color:#172033}
-    header{padding:14px 24px;background:#10263f;color:white}
-    header h1{margin:0 0 3px;font-size:25px} header p{margin:0;color:#bfd2e6}
-    main{max-width:1180px;margin:auto;padding:16px}
-    .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+    body{margin:0;background:#eef2f6;color:#172033}
+    header{padding:12px 24px;background:#10263f;color:white}
+    header h1{margin:0 0 2px;font-size:25px}header p{margin:0;color:#bfd2e6}
+    main{max-width:1180px;margin:auto;padding:14px}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
     button,a.button{border:0;border-radius:8px;padding:9px 13px;background:#2563eb;color:white;text-decoration:none;font-weight:700}
-    .board-wrap{background:#fff;border:4px solid #163b60;border-radius:18px;padding:10px}
-    .board{position:relative;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);gap:5px;aspect-ratio:1/1;max-height:760px;margin:auto;background:#dbe8f3}
-    .tile{position:relative;border:2px solid #91a3b6;border-radius:8px;background:#fff;padding:5px;text-align:center;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
-    .tile .num{position:absolute;left:4px;top:3px;font-size:11px;font-weight:800;color:#64748b}
-    .tile .name{font-size:14px;font-weight:900;line-height:1.05}.tile .desc{font-size:10px;margin-top:4px;color:#475569}
-    .tile.earth{background:#dbeafe;border-color:#2563eb}.tile.planet{background:#fff1dc;border-color:#d97706}
-    .tile.ice{background:#dcf4fb;border-color:#0891b2}.tile.special{background:#e7e5e4;border-color:#78716c}
-    .tile.sun{background:#fff2a8;border-color:#eab308}.tile.event{background:#dcfce7;border-color:#16a34a}
-    .tile.task{background:#ede9fe;border-color:#7c3aed}.tile.test{background:#fee2e2;border-color:#dc2626}
-    .center{position:absolute;z-index:2;inset:14.285% 14.285%;border:3px solid #f59e0b;border-radius:16px;background:radial-gradient(circle at 50% 48%,#fff5b7 0 8%,#10263f 9% 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:white;padding:20px}
-    .center h2{font-size:29px;margin:0 0 8px;color:#fde68a}.center p{font-size:14px;line-height:1.5;margin:3px 0;max-width:370px}
-    .center .orbit{font-size:52px;line-height:1;margin-bottom:8px}
-    .rules{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
-    .rule{background:white;border:1px solid #dbe3ee;border-radius:12px;padding:12px}.rule h2{font-size:18px;margin:0 0 8px;color:#1d4ed8}.rule ol,.rule ul{margin:0;padding-left:20px;font-size:14px}
-    .legend{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 0;font-size:13px}.swatch{display:inline-block;width:12px;height:12px;border:1px solid #64748b;margin-right:4px;vertical-align:-2px}
-    @media(max-width:800px){.board{aspect-ratio:1/1}.tile .name{font-size:11px}.tile .desc{display:none}.center h2{font-size:20px}.center p{font-size:11px}.rules{grid-template-columns:1fr}}
+    .board-wrap{background:#fff;border:5px solid #1b3651;border-radius:12px;padding:8px}
+    .board{position:relative;display:grid;grid-template-columns:repeat(11,1fr);grid-template-rows:repeat(11,1fr);gap:3px;aspect-ratio:1/1;max-height:820px;margin:auto;background:#f5efe2}
+    .tile{border:2px solid #1f2937;border-radius:3px;background:#fff;text-align:center;padding:3px 2px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+    .tile.top,.tile.bottom{grid-column:auto}.tile.left,.tile.right{writing-mode:horizontal-tb}
+    .tile .num{font-size:9px;font-weight:800;color:#64748b}.tile .name{font-size:11px;font-weight:900;line-height:1.05}.tile .desc{font-size:8px;color:#475569}
+    .tile.sun{background:#fde68a}.tile.rock{background:#fed7aa}.tile.ice{background:#bae6fd}.tile.special{background:#d6d3d1}
+    .tile.event{background:#bbf7d0}.tile.challenge{background:#fecaca}.tile.task{background:#ddd6fe}.tile.start{background:#86efac}
+    .tile.tax{background:#e5e7eb}.tile.corner{background:#bfdbfe}
+    .center{grid-area:2 / 2 / 11 / 11;border:4px solid #1b3651;border-radius:8px;background:linear-gradient(135deg,#0f172a,#1e3a5f);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:white;padding:24px}
+    .center h2{font-size:38px;margin:8px 0;color:#fde68a;transform:rotate(-8deg)}.center p{margin:3px;font-size:15px}.center .sunmark{font-size:58px}
+    .rules{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+    .rule{background:white;border:1px solid #dbe3ee;border-radius:10px;padding:12px}.rule h2{font-size:18px;margin:0 0 7px;color:#1d4ed8}.rule ol,.rule ul{margin:0;padding-left:20px;font-size:13px}
+    .legend{display:flex;gap:12px;flex-wrap:wrap;margin:9px 0;font-size:12px}.swatch{display:inline-block;width:12px;height:12px;border:1px solid #64748b;margin-right:3px}
+    @media(max-width:800px){.tile .name{font-size:8px}.tile .desc{display:none}.center h2{font-size:23px}.center p{font-size:11px}.rules{grid-template-columns:1fr}}
     @media print{
-      @page{size:A3 landscape;margin:8mm}
+      @page{size:A3 landscape;margin:7mm}
       header{background:white;color:#172033;border-bottom:2px solid #172033}header p{color:#475569}.toolbar{display:none}
-      main{max-width:none;padding:0}.board-wrap{height:185mm}.board{height:178mm;max-height:none}.rules{break-inside:avoid}
+      main{max-width:none;padding:0}.board-wrap{height:183mm}.board{height:176mm;max-height:none}.rules{break-inside:avoid}
     }
   </style>
 </head>
 <body>
-  <header><h1>太陽系探險桌遊地圖</h1><p>圍邊移動・中央觀察・實體卡牌 AR 學習</p></header>
+  <header><h1>太陽系大富翁探險地圖</h1><p>四周外圍前進・中央太陽系展示・實體卡牌 AR 學習</p></header>
   <main>
     <div class="toolbar">
       <button onclick="window.print()">列印地圖與規則</button>
       <a class="button" href="./index.html">回到手機 AR 網站</a>
       <a class="button" href="./card_generator.html">製作／列印卡牌</a>
     </div>
-    <div class="board-wrap">
-      <div class="board" id="board">
-        <div class="center">
-          <div class="orbit">☀️</div>
-          <h2>太陽系探險</h2>
-          <p>掃描實體卡牌</p>
-          <p>回答天文地科問題</p>
-          <p>收集學習星章</p>
-        </div>
-      </div>
-    </div>
+    <div class="board-wrap"><div class="board" id="board"></div></div>
     <div class="legend">
-      <span><i class="swatch" style="background:#fff2a8"></i>恆星</span>
-      <span><i class="swatch" style="background:#fff1dc"></i>類地行星</span>
-      <span><i class="swatch" style="background:#dcf4fb"></i>類木／冰巨星</span>
-      <span><i class="swatch" style="background:#ede9fe"></i>學習任務</span>
+      <span><i class="swatch" style="background:#fed7aa"></i>類地行星</span>
+      <span><i class="swatch" style="background:#bae6fd"></i>類木／冰巨星</span>
+      <span><i class="swatch" style="background:#ddd6fe"></i>學習任務</span>
+      <span><i class="swatch" style="background:#fecaca"></i>挑戰題</span>
+      <span><i class="swatch" style="background:#bbf7d0"></i>機會／觀察</span>
     </div>
     <div class="rules">
-      <section class="rule"><h2>準備</h2><ol><li>棋子放在「地球」起點格。</li><li>準備 10 張天體卡與手機。</li><li>決定目標：完成 2～4 個學習任務。</li></ol></section>
-      <section class="rule"><h2>每回合</h2><ol><li>擲骰並沿箭頭方向順時針移動。</li><li>停在天體格：掃描卡牌並確認天體名稱。</li><li>回答 1 題；答對得 1 顆星章，答錯閱讀解析。</li></ol></section>
-      <section class="rule"><h2>特殊格與結束</h2><ul><li>綠色格：觀察任務或再走 1 格。</li><li>紫色格：抽／完成學習任務。</li><li>紅色格：回答額外挑戰題。</li><li>達成約定目標後結束，星章最多者獲勝。</li></ul></section>
+      <section class="rule"><h2>準備</h2><ol><li>棋子放在「地球出發」。</li><li>準備 10 張天體卡、1 顆骰子、星章紀錄表。</li><li>手機開啟 AR 網站並允許相機。</li></ol></section>
+      <section class="rule"><h2>每回合</h2><ol><li>擲骰並沿外圍順時針移動。</li><li>停在天體格掃描卡牌、確認名稱。</li><li>答對得星章；答錯閱讀解析，不扣分。</li></ol></section>
+      <section class="rule"><h2>特殊格與結束</h2><ul><li>機會格：觀察、再走一格或抽任務。</li><li>挑戰格：額外答 1 題。</li><li>完成約定任務數後結束；星章最多者獲勝。</li></ul></section>
     </div>
   </main>
   <script>
-    const perimeter = [];
-    for(let c=1;c<=7;c++) perimeter.push([1,c]);
-    for(let r=2;r<=7;r++) perimeter.push([r,7]);
-    for(let c=6;c>=1;c--) perimeter.push([7,c]);
-    for(let r=6;r>=2;r--) perimeter.push([r,1]);
-
-    const slots = [
-      ["earth","地球","起點", "earth"],
-      ["sun","太陽","恆星", "sun"],
-      ["event","觀察","看星表", "event"],
-      ["planet","水星","類地行星", "planet"],
-      ["planet","金星","類地行星", "planet"],
-      ["task","學習任務","完成一題", "task"],
-      ["planet","火星","類地行星", "planet"],
-      ["special","小行星帶","碎石區", "special"],
-      ["ice","木星","氣體巨行星", "ice"],
-      ["task","學習任務","找到特徵", "task"],
-      ["ice","土星","行星環", "ice"],
-      ["ice","天王星","冰巨星", "ice"],
-      ["test","挑戰題","額外 1 題", "test"],
-      ["ice","海王星","最遠行星", "ice"],
-      ["event","再走一格","順時針", "event"],
-      ["task","學習任務","比較大小", "task"],
-      ["event","觀察","掃描卡牌", "event"],
-      ["test","挑戰題","說明原因", "test"],
-      ["task","學習任務","分類天體", "task"],
-      ["event","再走一格","順時針", "event"],
-      ["test","挑戰題","額外 1 題", "test"],
-      ["task","學習任務","距離比較", "task"],
-      ["event","觀察","看 3D", "event"],
-      ["task","學習任務","完成星章", "task"]
+    const route = [
+      ["start","地球出發","起點"],
+      ["rock","水星","類地行星"],
+      ["task","學習任務","任務卡"],
+      ["rock","金星","類地行星"],
+      ["challenge","挑戰題","額外 1 題"],
+      ["tax","觀察站","看太陽系"],
+      ["rock","火星","類地行星"],
+      ["event","機會","再走一格"],
+      ["special","小行星帶","碎石區"],
+      ["task","學習任務","分類任務"],
+      ["corner","太陽近岸","休息／觀察"],
+      ["ice","木星","氣體巨行星"],
+      ["task","學習任務","任務卡"],
+      ["ice","土星","行星環"],
+      ["challenge","挑戰題","額外 1 題"],
+      ["event","機會","觀察卡牌"],
+      ["ice","天王星","冰巨星"],
+      ["task","學習任務","任務卡"],
+      ["ice","海王星","最遠行星"],
+      ["corner","深空站","休息／觀察"],
+      ["task","學習任務","距離比較"],
+      ["event","機會","再走一格"],
+      ["challenge","挑戰題","額外 1 題"],
+      ["rock","火星探索","再訪火星"],
+      ["corner","太陽系學園","休息／觀察"],
+      ["task","學習任務","特徵配對"],
+      ["ice","木星探索","再訪木星"],
+      ["challenge","挑戰題","額外 1 題"],
+      ["event","機會","觀察 3D"],
+      ["ice","土星探索","再訪土星"],
+      ["corner","國際太空站","休息／觀察"],
+      ["task","學習任務","分類天體"],
+      ["rock","地球探索","再訪地球"],
+      ["event","機會","再走一格"],
+      ["challenge","挑戰題","額外 1 題"],
+      ["sun","太陽觀察","恆星"],
+      ["task","學習任務","任務卡"],
+      ["corner","探測總站","休息／觀察"],
+      ["ice","海王星探索","再訪海王星"],
+      ["task","學習任務","完成星章"]
     ];
 
+    function perimeterPositions(n){
+      const p=[];
+      for(let c=1;c<=11;c++) p.push([1,c]);
+      for(let r=2;r<=11;r++) p.push([r,11]);
+      for(let c=10;c>=1;c--) p.push([11,c]);
+      for(let r=10;r>=2;r--) p.push([r,1]);
+      return p;
+    }
+
     const board=document.getElementById("board");
-    perimeter.forEach(([r,c],i)=>{
-      const [key,name,desc,cls]=slots[i];
+    const center=document.createElement("div");
+    center.className="center";
+    center.innerHTML='<div class="sunmark">☀️</div><h2>太陽系大富翁</h2><p>掃描卡牌・回答問題・收集星章</p><p>一起完成太陽系探險！</p>';
+    board.appendChild(center);
+    perimeterPositions(40).forEach(([r,c],i)=>{
+      const [cls,name,desc]=route[i];
       const tile=document.createElement("section");
       tile.className=`tile ${cls}`;
       tile.style.gridRow=r;

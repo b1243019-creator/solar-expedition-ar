@@ -170,7 +170,7 @@
     </div>
     <div id="panel-info" style="font-size:13px; color:#cbd5e1; margin-bottom:12px;"></div>
     <div id="quiz-actions" class="action-btns">
-      <button class="success" onclick="startQuiz(1)">AR 實地探測（答 1 題）</button>
+      <button id="confirm-scan-btn" class="success" onclick="confirmScan()">確認辨識正確並答題</button>
       <button class="warning" onclick="openManualPlanetPicker()">辨識不準？手動選卡</button>
     </div>
   </div>
@@ -326,7 +326,9 @@
       quizIndex: 0,
       quizCorrectCount: 0,
       correctAnswers: 0,
-      learnedPlanets: new Set()
+      learnedPlanets: new Set(),
+      scanCandidate: null,
+      scanStableTimer: null
     };
 
     function selectGoal(num, btn) {
@@ -417,12 +419,21 @@
         </a-scene>
       `;
 
-      // 綁定辨識事件
+      // 穩定辨識：連續偵測同一張卡一段時間才開啟；MindAR 單次 targetFound 不代表準確辨識。
       PLANETS.forEach(p => {
         const el = document.getElementById(`target-${p.id}`);
-        el.addEventListener("targetFound", () => onPlanetDetected(p.id));
+        el.addEventListener("targetFound", () => {
+          state.scanCandidate = p.id;
+          if (state.scanStableTimer) clearTimeout(state.scanStableTimer);
+          state.scanStableTimer = setTimeout(() => {
+            if (state.scanCandidate === p.id) onPlanetDetected(p.id);
+          }, 900);
+        });
         el.addEventListener("targetLost", () => {
-          if (state.currentPlanetId === p.id) hidePlanetPanel();
+          if (state.scanCandidate === p.id) {
+            state.scanCandidate = null;
+            if (state.scanStableTimer) clearTimeout(state.scanStableTimer);
+          }
         });
       });
     }
@@ -619,6 +630,11 @@
       closeModal("manual-picker");
       state.currentPlanetId = id;
       onPlanetDetected(id);
+    }
+
+    function confirmScan() {
+      if (state.currentPlanetId === null) return;
+      startQuiz(1);
     }
 
     function openQR() {
