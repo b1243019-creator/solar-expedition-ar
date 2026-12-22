@@ -23,8 +23,10 @@
     .rockdot{background:#f97316}.icedot{background:#38bdf8}.startdot{background:#facc15}
     @media(max-width:900px){.map{grid-template-columns:repeat(5,1fr)}.rules{grid-template-columns:1fr}}
     @media print{
+      @page { size: A3 landscape; margin: 10mm; }
       header{background:white;color:#172033;border-bottom:2px solid #172033}
       header p{color:#475569}.toolbar{display:none}main{padding:0}.map{gap:5px;padding:8px}.tile{min-height:115px}
+      .map{grid-template-columns:repeat(5,1fr)}
     }
   </style>
 </head>
