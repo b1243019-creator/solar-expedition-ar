@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>星際探測紀元：太陽系大遠征 AR</title>
+  <!-- A-Frame 與 MindAR CDN -->
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
+    body { margin: 0; overflow: hidden; background: #0b0f19; color: #f1f5f9; }
+
+    /* 通用覆蓋層 */
+    .overlay {
+      position: fixed; inset: 0; z-index: 100;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(11, 15, 25, 0.94); padding: 24px; text-align: center;
+    }
+    .hidden { display: none !important; }
+
+    /* 按鈕樣式 */
+    button {
+      border: none; border-radius: 8px; padding: 10px 16px; font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: 0.2s; color: #fff; background: #2563eb;
+    }
+    button:active { transform: scale(0.97); }
+    button.secondary { background: #334155; }
+    button.success { background: #059669; }
+    button.warning { background: #d97706; }
+    button.danger { background: #dc2626; }
+    button.outline { background: transparent; border: 1px solid #64748b; }
+
+    /* 開局畫面 */
+    .card {
+      background: #1e293b; border: 1px solid #334155; border-radius: 14px;
+      padding: 24px; width: 100%; max-width: 400px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .card h1 { margin: 0 0 6px; font-size: 22px; color: #38bdf8; }
+    .card p { margin: 0 0 20px; font-size: 14px; color: #94a3b8; }
+    .goal-group { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; }
+    .goal-btn { flex: 1; background: #0f172a; border: 1px solid #475569; }
+    .goal-btn.active { background: #2563eb; border-color: #60a5fa; }
+
+    /* 頂部 HUD */
+    #hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px; background: linear-gradient(to bottom, rgba(11,15,25,0.88), transparent);
+      pointer-events: none;
+    }
+    #hud-top > * { pointer-events: auto; }
+    .badge {
+      background: rgba(30, 41, 59, 0.9); border: 1px solid #475569;
+      padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 600;
+    }
+
+    /* 模擬模式選擇列 */
+    #sim-bar {
+      position: fixed; top: 56px; left: 0; right: 0; z-index: 20;
+      display: flex; gap: 6px; overflow-x: auto; padding: 6px 12px;
+      background: rgba(15, 23, 42, 0.85);
+    }
+    #sim-bar button { padding: 6px 10px; font-size: 12px; white-space: nowrap; background: #334155; }
+    #sim-bar button.active { background: #0284c7; }
+
+    /* 底部操作面板（偵測到星球時顯示） */
+    #planet-panel {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+      background: rgba(15, 23, 42, 0.94); border-top: 1px solid #334155;
+      padding: 14px 16px 20px; border-radius: 16px 16px 0 0;
+    }
+    .planet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .planet-header h2 { margin: 0; font-size: 18px; color: #38bdf8; }
+    .planet-type { font-size: 12px; padding: 3px 8px; border-radius: 12px; background: #334155; }
+    .layer-btns { display: flex; gap: 6px; margin-bottom: 12px; }
+    .layer-btns button { flex: 1; padding: 8px 4px; font-size: 12px; background: #1e293b; border: 1px solid #475569; }
+    .layer-btns button.active { background: #0284c7; border-color: #38bdf8; }
+    .action-btns { display: flex; gap: 8px; }
+    .action-btns button { flex: 1; }
+
+    /* 彈窗（題庫 / 秘密任務 / 公開確認） */
+    .modal-box {
+      background: #1e293b; border: 1px solid #475569; border-radius: 14px;
+      padding: 20px; width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto; text-align: left;
+    }
+    .modal-box h3 { margin: 0 0 12px; font-size: 18px; color: #38bdf8; }
+    .option-btn {
+      display: block; width: 100%; text-align: left; margin-bottom: 8px;
+      background: #0f172a; border: 1px solid #475569; padding: 12px; font-weight: 500;
+    }
+    .option-btn.correct { background: #065f46; border-color: #10b981; }
+    .option-btn.wrong { background: #7f1d1d; border-color: #ef4444; }
+    .explain-box {
+      background: #0f172a; border-left: 4px solid #38bdf8; padding: 12px;
+      margin: 12px 0; font-size: 14px; line-height: 1.5; color: #cbd5e1;
+    }
+    .mission-item {
+      background: #0f172a; border: 1px solid #334155; border-radius: 10px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    .mission-title { font-weight: 700; color: #f8fafc; margin-bottom: 6px; }
+    .mission-req { font-size: 14px; color: #cbd5e1; margin-bottom: 10px; }
+    .dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; margin-right: 4px; }
+    .dot-orange { background: #f97316; }
+    .dot-blue { background: #38bdf8; }
+
+    /* 掃描提示 */
+    #scan-hint {
+      position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 15;
+      background: rgba(15, 23, 42, 0.85); padding: 10px 18px; border-radius: 20px;
+      font-size: 14px; color: #cbd5e1; border: 1px solid #334155; white-space: nowrap;
+    }
+
+    #qr-modal .modal-box { max-width: 520px; text-align: center; }
+    #qr-code { display: inline-flex; justify-content: center; padding: 12px; background: #fff; border-radius: 8px; margin: 12px 0; }
+    #qr-url { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #64748b; background: #0f172a; color: #fff; margin-bottom: 10px; }
+    .hud-actions { display: flex; gap: 8px; pointer-events: auto; }
+    #cards-link { text-decoration:none; display:inline-flex; align-items:center; justify-content:center; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. 開局設定畫面 -->
+  <div id="start-screen" class="overlay">
+    <div class="card">
+      <h1>星際探測紀元</h1>
+      <p>太陽系大遠征 WebAR 輔助系統</p>
+      <div style="text-align:left; font-size:13px; color:#cbd5e1; margin-bottom:8px;">選擇約定目標完成任務數：</div>
+      <div class="goal-group">
+        <button class="goal-btn" onclick="selectGoal(2, this)">2 個（快速）</button>
+        <button class="goal-btn active" onclick="selectGoal(3, this)">3 個（標準）</button>
+        <button class="goal-btn" onclick="selectGoal(4, this)">4 個（長局）</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button onclick="startGame('ar')">啟動實體 AR 掃描模式</button>
+        <button class="secondary" onclick="startGame('sim')">模擬測試模式（無圖卡可用）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 頂部 HUD -->
+  <div id="hud-top" class="hidden">
+    <div class="badge">完成任務：<span id="score-val">0</span> / <span id="goal-val">3</span></div>
+    <div class="hud-actions">
+      <button style="padding:7px 14px; font-size:13px;" onclick="openQR()">分享 QR</button>
+      <button style="padding:7px 14px; font-size:13px;" onclick="openMissions()">學習任務 (2)</button>
+    </div>
+  </div>
+
+  <!-- 模擬模式快速選星列 -->
+  <div id="sim-bar" class="hidden"></div>
+
+  <!-- 掃描提示 -->
+  <div id="scan-hint" class="hidden">請將鏡頭對準任一張星球實體板塊</div>
+
+  <!-- 3. 偵測到星球後的底部面板 -->
+  <div id="planet-panel" class="hidden">
+    <div class="planet-header">
+      <h2 id="panel-name">地球</h2>
+      <span id="panel-type" class="planet-type">類地行星（橘色樣本）</span>
+    </div>
+    <div id="layer-controls" class="layer-btns">
+      <button class="active" onclick="setLayer('normal', this)">一般外觀</button>
+      <button onclick="setLayer('cutaway', this)">剖面透視</button>
+      <button onclick="setLayer('atmosphere', this)">大氣圖層</button>
+      <button onclick="setLayer('compare', this)">大小比較</button>
+    </div>
+    <div id="panel-info" style="font-size:13px; color:#cbd5e1; margin-bottom:12px;"></div>
+    <div id="quiz-actions" class="action-btns">
+      <button class="success" onclick="startQuiz(1)">AR 實地探測（答 1 題）</button>
+      <button class="warning" onclick="startQuiz(2)">同星加碼（-1 能量答 2 題）</button>
+    </div>
+  </div>
+
+  <!-- 4. 秘密任務彈窗 -->
+  <div id="mission-modal" class="overlay hidden">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0;">我的學習任務</h3>
+        <button class="outline" style="padding:4px 10px; font-size:12px;" onclick="closeModal('mission-modal')">關閉</button>
+      </div>
+      <p style="font-size:12px; color:#94a3b8; margin:0 0 12px;">完成實體卡牌學習與答題後，依任務要求使用／歸還實體樣本方塊，再公開交付畫面。</p>
+      <div id="mission-list"></div>
+    </div>
+  </div>
+
+  <!-- 5. 交付任務公開確認畫面 -->
+  <div id="confirm-modal" class="overlay hidden">
+    <div class="card">
+      <h1 style="color:#10b981;">任務交付確認</h1>
+      <p id="confirm-desc" style="color:#f8fafc; font-size:16px; margin:16px 0;"></p>
+      <p style="font-size:13px; color:#94a3b8;">請向同桌玩家展示此畫面，並將對應實體樣本方塊歸還公共銀行。</p>
+      <button class="success" style="width:100%;" onclick="closeModal('confirm-modal')">確認完成並補發新任務</button>
+    </div>
+  </div>
+
+  <!-- 6. QR 分享與實體卡牌入口 -->
+  <div id="qr-modal" class="overlay hidden">
+    <div class="modal-box">
+      <h3 style="margin-top:0;">分享教育站點</h3>
+      <p style="color:#94a3b8; font-size:13px;">請先將此資料夾部署到 HTTPS 網址，再讓參與者掃描。直接以本機檔案開啟可能無法使用手機相機。</p>
+      <input id="qr-url" type="url" aria-label="網站網址" />
+      <div id="qr-code"></div>
+      <div style="display:flex; gap:8px;">
+        <button style="flex:1;" onclick="generateQR()">產生 QR Code</button>
+        <a id="cards-link" class="success" style="flex:1; border-radius:8px; padding:10px 16px; color:#fff;" href="./card_generator.html" target="_blank">開啟實體卡牌產生器</a>
+      </div>
+      <button class="outline" style="width:100%; margin-top:10px;" onclick="closeModal('qr-modal')">關閉</button>
+    </div>
+  </div>
+
+  <!-- 7. AR 探測答題彈窗 -->
+  <div id="quiz-modal" class="overlay hidden">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 id="quiz-title" style="margin:0;">地球探測（第 1/1 題）</h3>
+      </div>
+      <p id="quiz-question" style="font-size:15px; line-height:1.5; margin:0 0 14px;"></p>
+      <div id="quiz-options"></div>
+      <div id="quiz-feedback" class="hidden">
+        <div id="quiz-result-text" style="font-weight:700; font-size:16px; margin-top:10px;"></div>
+        <div id="quiz-explain" class="explain-box"></div>
+        <button id="quiz-next-btn" style="width:100%;" onclick="nextQuizStep()">完成探測</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. A-Frame 3D / AR 場景容器 -->
+  <div id="scene-container" style="position:fixed; inset:0; z-index:1;"></div>
+
+  <script>
+    // ==========================================
+    // 一、天體資料與國中地科題庫 (0~9 對應 10 張圖卡)
+    // ==========================================
+    const PLANETS = [
+      { id: 0, name: "太陽", type: "恆星（無樣本）", color: "#f59e0b", core: "#fef08a", atmo: "#fbbf24", radius: 0.45, hasQuiz: false,
+        desc: "太陽系中心恆星，提供光與熱。停在太陽可獲得 +3 能量。" },
+      { id: 1, name: "水星", type: "類地行星（橘色樣本）", color: "#9ca3af", core: "#ef4444", atmo: "#cbd5e1", radius: 0.22, hasQuiz: true,
+        desc: "最靠近太陽的行星，幾乎無大氣層，日夜溫差極大。" },
+      { id: 2, name: "金星", type: "類地行星（橘色樣本）", color: "#eab308", core: "#f97316", atmo: "#fde047", radius: 0.30, hasQuiz: true,
+        desc: "濃厚二氧化碳大氣造成劇烈溫室效應，表面溫度居八大行星之冠。" },
+      { id: 3, name: "地球", type: "類地行星（橘色樣本）", color: "#2563eb", core: "#ef4444", atmo: "#93c5fd", radius: 0.32, hasQuiz: true,
+        desc: "目前已知唯一擁有液態水與生命的行星，大氣主要為氮氣與氧氣。" },
+      { id: 4, name: "火星", type: "類地行星（橘色樣本）", color: "#dc2626", core: "#b91c1c", atmo: "#fca5a5", radius: 0.26, hasQuiz: true,
+        desc: "表面富含氧化鐵而呈紅色，大氣稀薄且以二氧化碳為主。" },
+      { id: 5, name: "小行星帶", type: "特殊區域（無樣本）", color: "#78716c", core: "#57534e", atmo: "#a8a29e", radius: 0.2, hasQuiz: false,
+        desc: "位於火星與木星之間的岩石碎塊帶。經過或停留須支付 1 能量開防護盾。" },
+      { id: 6, name: "木星", type: "類木行星（藍色樣本）", color: "#d97706", core: "#78350f", atmo: "#fed7aa", radius: 0.48, hasQuiz: true,
+        desc: "太陽系體積與質量最大的行星，主要由氫與氦組成，有著名的大紅斑。" },
+      { id: 7, name: "土星", type: "類木行星（藍色樣本）", color: "#ca8a04", core: "#713f12", atmo: "#fef08a", radius: 0.42, hasQuiz: true, hasRing: true,
+        desc: "擁有壯觀的冰晶與岩石行星環，平均密度比水還小。" },
+      { id: 8, name: "天王星", type: "類木行星（藍色樣本）", color: "#06b6d4", core: "#164e63", atmo: "#a5f3fc", radius: 0.36, hasQuiz: true,
+        desc: "自轉軸傾角接近 98 度，彷彿「躺著公轉」，大氣含甲烷呈藍綠色。" },
+      { id: 9, name: "海王星", type: "類木行星（藍色樣本）", color: "#1d4ed8", core: "#1e3a8a", atmo: "#93c5fd", radius: 0.35, hasQuiz: true,
+        desc: "距離太陽最遠的行星，太陽輻射極弱，擁有太陽系最強烈的風暴。" }
+    ];
+
+    const QUIZ_BANK = {
+      1: [
+        { q: "水星表面布滿隕石坑且日夜溫差極大，最主要的原因是什麼？", opts: ["距離太陽太遠", "幾乎沒有大氣層保護與保溫", "表面全是液態海洋", "自轉速度比木星快"], ans: 1, exp: "水星引力小且近太陽，幾乎無法留住大氣，因此無法阻擋隕石也無法調節日夜溫差。" },
+        { q: "關於水星的分類，下列何者正確？", opts: ["屬於類地行星，密度較高", "屬於類木行星，主要由氣體組成", "屬於矮行星", "位於小行星帶外側"], ans: 0, exp: "水、金、地、火皆為類地行星，以岩石與金屬構成，平均密度較高。" }
+      ],
+      2: [
+        { q: "金星不是離太陽最近的行星，表面平均溫度卻比水星還高，原因是？", opts: ["金星內部火山不斷噴發", "金星有極濃厚的二氧化碳大氣，產生強烈溫室效應", "金星自轉速度極快", "金星體積比木星大"], ans: 1, exp: "金星大氣超過 96% 為二氧化碳，強烈溫室效應使其表面溫度高達約 460°C。" },
+        { q: "金星的自轉方向與多數行星不同，是屬於哪種方向？", opts: ["由西向東", "由東向西（逆行自轉）", "完全不自轉", "南北翻滾"], ans: 1, exp: "金星是由東向西自轉，因此在金星上會看到太陽「西升東落」。" }
+      ],
+      3: [
+        { q: "地球能維持適宜生命生存的液態水，與下列哪項條件最密切相關？", opts: ["距離太陽適中且擁有適度大氣層", "沒有衛星干擾", "平均密度比水小", "大氣中 95% 都是二氧化碳"], ans: 0, exp: "地球位於太陽系「適居帶」，加上大氣層的保溫效應，使地表能長期存在液態水。" },
+        { q: "地球大氣層中含量最多的兩種氣體依序為何？", opts: ["氧氣、二氧化碳", "氮氣、氧氣", "氫氣、氦氣", "二氧化碳、氮氣"], ans: 1, exp: "地球大氣約含 78% 氮氣與 21% 氧氣。" }
+      ],
+      4: [
+        { q: "火星外觀呈現紅橘色，主要是因為地表富含哪種物質？", opts: ["液態甲烷", "氧化鐵（鐵鏽）", "純黃金", "冰晶"], ans: 1, exp: "火星土壤與岩石中含有大量氧化鐵，使其在視覺上呈現紅色。" },
+        { q: "太陽系的小行星帶位於哪兩顆行星的軌道之間？", opts: ["地球與火星", "火星與木星", "木星與土星", "水星與金星"], ans: 1, exp: "小行星帶位於類地行星（火星）與類木行星（木星）之間。" }
+      ],
+      6: [
+        { q: "木星表面著名的「大紅斑」其實是什麼現象？", opts: ["巨大的火山口", "持續數百年的巨大反氣旋風暴", "隕石撞擊坑", "固態鐵礦區"], ans: 1, exp: "木星是氣態巨行星，大紅斑是其大氣層中規模比地球還大的高壓風暴。" },
+        { q: "關於類木行星（木、土、天、海）的共同特徵，下列何者正確？", opts: ["體積大、平均密度小、主要由氣體與冰組成", "體積小、平均密度大、以岩石為主", "都沒有衛星", "都比地球更靠近太陽"], ans: 0, exp: "類木行星體積龐大但主要由氫、氦與冰構成，因此平均密度遠低於類地行星。" }
+      ],
+      7: [
+        { q: "土星是八大行星中唯一平均密度比「水」還小的行星，這代表什麼？", opts: ["土星全是由水組成的", "土星主要由輕質氣體（氫、氦）構成", "土星沒有重力", "土星體積比月球小"], ans: 1, exp: "土星平均密度約 0.69 g/cm³，小於水的 1.0 g/cm³，因其主要由氫與氦組成。" },
+        { q: "土星壯觀的行星環主要由什麼物質構成？", opts: ["純金屬板塊", "無數冰塊與岩石碎屑", "液態岩漿", "太陽風粒子"], ans: 1, exp: "土星環由大量大小不一的冰晶、水冰與岩石碎塊組成。" }
+      ],
+      8: [
+        { q: "天王星最特別的自轉特徵是什麼？", opts: ["自轉軸幾乎平行於公轉軌道面（躺著轉）", "完全不會自轉", "自轉一圈需要 100 年", "每天改變自轉方向"], ans: 0, exp: "天王星自轉軸傾角約 98 度，看起來就像側躺著繞太陽公轉。" },
+        { q: "天王星與海王星外觀呈現藍綠色或藍色，主要與大氣中的哪種氣體有關？", opts: ["氧氣", "甲烷", "氮氣", "水蒸氣"], ans: 1, exp: "大氣中的甲烷會吸收紅光、反射藍綠光，使兩顆冰巨星呈現藍色調。" }
+      ],
+      9: [
+        { q: "在《星際探測紀元》規則中，停在海王星充電只能獲得 +0 能量，對應到哪項地科原理？", opts: ["海王星會吸收所有電力", "距離太陽越遠，單位面積接收到的太陽輻射越弱", "海王星上沒有空氣", "海王星自轉太快"], ans: 1, exp: "太陽輻射強度與距離平方成反比，海王星距離太陽約 30 AU，日照極度微弱。" },
+        { q: "下列哪一顆行星的公轉週期（繞太陽一圈的時間）最長？", opts: ["水星", "地球", "木星", "海王星"], ans: 3, exp: "根據克卜勒行星運動定律，距離太陽越遠的行星公轉週期越長，海王星公轉一圈約需 165 地球年。" }
+      ]
+    };
+
+    // 秘密任務池
+    const MISSION_POOL = [
+      { id: "m1", title: "類地行星岩質採集", reqText: "消耗 2 顆橘色（岩質）樣本", orange: 2, blue: 0 },
+      { id: "m2", title: "外太陽系氣體探勘", reqText: "消耗 2 顆藍色（氣體／冰晶）樣本", orange: 0, blue: 2 },
+      { id: "m3", title: "跨小行星帶對照研究", reqText: "消耗 1 顆橘色 ＋ 1 顆藍色樣本", orange: 1, blue: 1 },
+      { id: "m4", title: "內太陽系深度採樣", reqText: "消耗 3 顆橘色（岩質）樣本", orange: 3, blue: 0 },
+      { id: "m5", title: "冰巨星遠征報告", reqText: "消耗 1 顆橘色 ＋ 2 顆藍色樣本", orange: 1, blue: 2 },
+      { id: "m6", title: "太陽系綜合樣本庫", reqText: "消耗 2 顆橘色 ＋ 1 顆藍色樣本", orange: 2, blue: 1 }
+    ];
+
+    // ==========================================
+    // 二、遊戲狀態管理
+    // ==========================================
+    let state = {
+      mode: "ar",          // 'ar' 或 'sim'
+      goal: 3,
+      score: 0,
+      missions: [],
+      currentPlanetId: null,
+      quizQueue: [],
+      quizIndex: 0,
+      quizCorrectCount: 0,
+      correctAnswers: 0,
+      learnedPlanets: new Set()
+    };
+
+    function selectGoal(num, btn) {
+      state.goal = num;
+      document.querySelectorAll(".goal-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function drawMission() {
+      const idx = Math.floor(Math.random() * MISSION_POOL.length);
+      return { ...MISSION_POOL[idx], uid: Date.now() + Math.random() };
+    }
+
+    function startGame(mode) {
+      state.mode = mode;
+      state.score = 0;
+      state.missions = [drawMission(), drawMission()];
+      document.getElementById("goal-val").textContent = state.goal;
+      document.getElementById("score-val").textContent = state.score;
+      document.getElementById("start-screen").classList.add("hidden");
+      document.getElementById("hud-top").classList.remove("hidden");
+
+      if (mode === "ar") {
+        document.getElementById("scan-hint").classList.remove("hidden");
+        initARScene();
+      } else {
+        initSimScene();
+      }
+    }
+
+    // ==========================================
+    // 三、建立 3D 星球實體 (AR 與模擬模式共用)
+    // ==========================================
+    function buildPlanet3DHTML(p) {
+      if (p.id === 0) {
+        // 太陽 + 簡易公轉軌道動畫
+        return `
+          <a-sphere radius="0.32" color="#f59e0b" material="emissive: #f59e0b; emissiveIntensity: 0.6"></a-sphere>
+          <a-entity animation="property: rotation; to: 0 360 0; loop: true; dur: 6000; easing: linear">
+            <a-sphere position="0.5 0 0" radius="0.06" color="#2563eb"></a-sphere>
+          </a-entity>
+          <a-entity animation="property: rotation; to: 0 360 0; loop: true; dur: 11000; easing: linear">
+            <a-sphere position="0.75 0 0" radius="0.1" color="#d97706"></a-sphere>
+          </a-entity>`;
+      }
+      if (p.id === 5) {
+        // 小行星帶旋轉碎石
+        return `
+          <a-entity animation="property: rotation; to: 0 360 0; loop: true; dur: 10000; easing: linear">
+            <a-dodecahedron position="0.35 0.05 0" radius="0.07" color="#78716c"></a-dodecahedron>
+            <a-dodecahedron position="-0.32 -0.04 0.1" radius="0.06" color="#a8a29e"></a-dodecahedron>
+            <a-dodecahedron position="0 0.08 -0.35" radius="0.08" color="#57534e"></a-dodecahedron>
+            <a-dodecahedron position="0.12 -0.06 0.32" radius="0.05" color="#d6d3d1"></a-dodecahedron>
+          </a-entity>`;
+      }
+      // 八大行星（含一般外觀、剖面核心、大氣圖層、地球比較模型）
+      const ringHTML = p.hasRing
+        ? `<a-ring radius-inner="${p.radius * 1.3}" radius-outer="${p.radius * 2.0}" rotation="75 0 0" color="#eab308" material="side: double; opacity: 0.8"></a-ring>`
+        : "";
+      return `
+        <a-entity id="model-p-${p.id}" animation="property: rotation; to: 0 360 0; loop: true; dur: 14000; easing: linear">
+          <!-- 外殼 -->
+          <a-sphere class="layer-shell" radius="${p.radius}" color="${p.color}"></a-sphere>
+          <!-- 內部核心（剖面透視用） -->
+          <a-sphere class="layer-core" radius="${p.radius * 0.55}" color="${p.core}" visible="false"></a-sphere>
+          <!-- 大氣圖層 -->
+          <a-sphere class="layer-atmo" radius="${p.radius * 1.18}" color="${p.atmo}" material="opacity: 0.35; transparent: true" visible="false"></a-sphere>
+          ${ringHTML}
+        </a-entity>
+        <!-- 地球大小比較用參考球 -->
+        <a-sphere id="compare-p-${p.id}" position="${p.radius + 0.35} 0 0" radius="0.32" color="#2563eb" visible="false"></a-sphere>
+      `;
+    }
+
+    function initARScene() {
+      const targetsHTML = PLANETS.map(p => `
+        <a-entity id="target-${p.id}" mindar-image-target="targetIndex: ${p.id}">
+          ${buildPlanet3DHTML(p)}
+        </a-entity>
+      `).join("");
+
+      document.getElementById("scene-container").innerHTML = `
+        <a-scene mindar-image="imageTargetSrc: ./targets.mind;" color-space="sRGB"
+          renderer="colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false"
+          device-orientation-permission-ui="enabled: false">
+          <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+          ${targetsHTML}
+        </a-scene>
+      `;
+
+      // 綁定辨識事件
+      PLANETS.forEach(p => {
+        const el = document.getElementById(`target-${p.id}`);
+        el.addEventListener("targetFound", () => onPlanetDetected(p.id));
+        el.addEventListener("targetLost", () => {
+          if (state.currentPlanetId === p.id) hidePlanetPanel();
+        });
+      });
+    }
+
+    function initSimScene() {
+      const simBar = document.getElementById("sim-bar");
+      simBar.classList.remove("hidden");
+      simBar.innerHTML = PLANETS.map(p =>
+        `<button onclick="selectSimPlanet(${p.id}, this)">[${p.id}] ${p.name}</button>`
+      ).join("");
+
+      document.getElementById("scene-container").innerHTML = `
+        <a-scene background="color: #0b0f19" vr-mode-ui="enabled: false">
+          <a-camera position="0 0 1.6"></a-camera>
+          <a-entity id="sim-stage" position="0 0.15 0"></a-entity>
+        </a-scene>
+      `;
+      // 預設載入地球
+      selectSimPlanet(3, simBar.children[3]);
+    }
+
+    function selectSimPlanet(id, btn) {
+      document.querySelectorAll("#sim-bar button").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const p = PLANETS[id];
+      document.getElementById("sim-stage").innerHTML = buildPlanet3DHTML(p);
+      onPlanetDetected(id);
+    }
+
+    // ==========================================
+    // 四、星球面板與 3D 圖層切換
+    // ==========================================
+    function onPlanetDetected(id) {
+      state.currentPlanetId = id;
+      const p = PLANETS[id];
+      document.getElementById("scan-hint").classList.add("hidden");
+      document.getElementById("planet-panel").classList.remove("hidden");
+      document.getElementById("panel-name").textContent = `[${p.id}] ${p.name}`;
+      document.getElementById("panel-type").textContent = p.type;
+      document.getElementById("panel-info").textContent = p.desc;
+
+      document.getElementById("layer-controls").classList.toggle("hidden", !p.hasQuiz);
+      document.getElementById("quiz-actions").classList.toggle("hidden", !p.hasQuiz);
+      // 重置圖層按鈕
+      const btns = document.querySelectorAll("#layer-controls button");
+      btns.forEach(b => b.classList.remove("active"));
+      if (btns[0]) btns[0].classList.add("active");
+    }
+
+    function hidePlanetPanel() {
+      state.currentPlanetId = null;
+      document.getElementById("planet-panel").classList.add("hidden");
+      if (state.mode === "ar") document.getElementById("scan-hint").classList.remove("hidden");
+    }
+
+    function setLayer(mode, btn) {
+      document.querySelectorAll("#layer-controls button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+
+      const id = state.currentPlanetId;
+      const model = document.getElementById(`model-p-${id}`);
+      const compare = document.getElementById(`compare-p-${id}`);
+      if (!model) return;
+
+      const shell = model.querySelector(".layer-shell");
+      const core = model.querySelector(".layer-core");
+      const atmo = model.querySelector(".layer-atmo");
+
+      // 重置狀態
+      shell.setAttribute("material", "opacity: 1; transparent: false");
+      core.setAttribute("visible", "false");
+      atmo.setAttribute("visible", "false");
+      if (compare) compare.setAttribute("visible", "false");
+
+      if (mode === "cutaway") {
+        shell.setAttribute("material", "opacity: 0.3; transparent: true");
+        core.setAttribute("visible", "true");
+      } else if (mode === "atmosphere") {
+        atmo.setAttribute("visible", "true");
+      } else if (mode === "compare" && compare) {
+        compare.setAttribute("visible", "true");
+      }
+    }
+
+    // ==========================================
+    // 五、AR 探測題庫系統（支援一般 1 題 / 加碼 2 題）
+    // ==========================================
+    function startQuiz(count) {
+      const bank = QUIZ_BANK[state.currentPlanetId] || [];
+      const shuffled = [...bank].sort(() => Math.random() - 0.5);
+      state.quizQueue = shuffled.slice(0, Math.min(count, shuffled.length));
+      state.quizIndex = 0;
+      state.quizCorrectCount = 0;
+      renderQuestion();
+      document.getElementById("quiz-modal").classList.remove("hidden");
+    }
+
+    function renderQuestion() {
+      const p = PLANETS[state.currentPlanetId];
+      const q = state.quizQueue[state.quizIndex];
+      document.getElementById("quiz-title").textContent =
+        `${p.name} 探測（第 ${state.quizIndex + 1} / ${state.quizQueue.length} 題）`;
+      document.getElementById("quiz-question").textContent = q.q;
+      document.getElementById("quiz-feedback").classList.add("hidden");
+
+      const optContainer = document.getElementById("quiz-options");
+      optContainer.innerHTML = q.opts.map((text, idx) =>
+        `<button class="option-btn" onclick="submitAnswer(${idx}, this)">${text}</button>`
+      ).join("");
+    }
+
+    function submitAnswer(choice, btn) {
+      const q = state.quizQueue[state.quizIndex];
+      const btns = document.querySelectorAll("#quiz-options button");
+      btns.forEach(b => b.disabled = true);
+
+      const isCorrect = choice === q.ans;
+      if (isCorrect) {
+        btn.classList.add("correct");
+        state.quizCorrectCount++;
+        state.correctAnswers++;
+        state.learnedPlanets.add(state.currentPlanetId);
+        document.getElementById("quiz-result-text").textContent = "答對！請從該星旁拿取 1 顆實體樣本方塊。";
+        document.getElementById("quiz-result-text").style.color = "#10b981";
+      } else {
+        btn.classList.add("wrong");
+        btns[q.ans].classList.add("correct");
+        document.getElementById("quiz-result-text").textContent = "答錯，本題無法獲得樣本。";
+        document.getElementById("quiz-result-text").style.color = "#f87171";
+      }
+
+      document.getElementById("quiz-explain").textContent = "地科解析：" + q.exp;
+      const isLast = state.quizIndex >= state.quizQueue.length - 1;
+      document.getElementById("quiz-next-btn").textContent = isLast ? "完成探測" : "挑戰第 2 題（同星加碼）";
+      document.getElementById("quiz-feedback").classList.remove("hidden");
+    }
+
+    function nextQuizStep() {
+      if (state.quizIndex < state.quizQueue.length - 1) {
+        state.quizIndex++;
+        renderQuestion();
+      } else {
+        closeModal("quiz-modal");
+      }
+    }
+
+    // ==========================================
+    // 六、秘密任務與交付系統
+    // ==========================================
+    function openMissions() {
+      const list = document.getElementById("mission-list");
+      list.innerHTML = state.missions.map((m, idx) => `
+        <div class="mission-item">
+          <div class="mission-title">${m.title}</div>
+          <div class="mission-req">
+            ${m.orange ? `<span class="dot dot-orange"></span>岩質 × ${m.orange} ` : ""}
+            ${m.blue ? `<span class="dot dot-blue"></span>氣體/冰晶 × ${m.blue}` : ""}
+          </div>
+          <button class="success" style="width:100%; padding:8px;" onclick="completeMission(${idx})">交付此任務</button>
+        </div>
+      `).join("");
+      document.getElementById("mission-modal").classList.remove("hidden");
+    }
+
+    function completeMission(idx) {
+      const m = state.missions[idx];
+      state.score++;
+      document.getElementById("score-val").textContent = state.score;
+      // 補發新任務
+      state.missions[idx] = drawMission();
+
+      closeModal("mission-modal");
+      let msg = `已完成【${m.title}】！（${m.reqText}）`;
+      if (state.score >= state.goal) {
+        msg += `\n\n已達成目標任務數（${state.score}/${state.goal}）！請通知同桌進入最後一輪結算。`;
+      }
+      document.getElementById("confirm-desc").innerText = msg;
+      document.getElementById("confirm-modal").classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    function openQR() {
+      const input = document.getElementById("qr-url");
+      if (!input.value) {
+        input.value = window.location.protocol === "file:"
+          ? "https://your-site.example/"
+          : window.location.href;
+      }
+      document.getElementById("qr-modal").classList.remove("hidden");
+      generateQR();
+    }
+
+    function generateQR() {
+      const input = document.getElementById("qr-url");
+      const url = input.value.trim();
+      const container = document.getElementById("qr-code");
+      container.innerHTML = "";
+      if (!url) return;
+      if (typeof QRCode === "undefined") {
+        container.textContent = "QR Code 函式庫載入失敗，請確認網路連線。";
+        return;
+      }
+      try {
+        new QRCode(container, { text: url, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+      } catch (error) {
+        container.textContent = "無法產生 QR Code：" + error.message;
+      }
+    }
+  </script>
+</body>
+</html> 

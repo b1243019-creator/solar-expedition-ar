@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>星際探測紀元 - 10張 AR 星球圖卡產生器</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Noto Sans TC", -apple-system, sans-serif; }
+    body { margin: 0; padding: 24px; background: #0f172a; color: #f8fafc; text-align: center; }
+    h1 { margin: 0 0 8px; color: #38bdf8; }
+    p { margin: 0 0 20px; color: #94a3b8; font-size: 14px; }
+    .toolbar { display: flex; gap: 12px; justify-content: center; margin-bottom: 24px; flex-wrap: wrap; }
+    button {
+      padding: 10px 20px; border: none; border-radius: 8px; font-size: 15px; font-weight: 600;
+      cursor: pointer; color: #fff; background: #2563eb; transition: 0.2s;
+    }
+    button:hover { opacity: 0.9; }
+    button.print-btn { background: #059669; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 20px; max-width: 1200px; margin: 0 auto;
+    }
+    .card-wrap {
+      background: #1e293b; padding: 12px; border-radius: 12px; border: 1px solid #334155;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    canvas { width: 100%; height: auto; border-radius: 6px; display: block; }
+    .dl-single { background: #334155; font-size: 13px; padding: 6px 14px; width: 100%; }
+
+    /* 列印專用排版：每頁排 4 張正方形厚卡，隱藏按鈕 */
+    @media print {
+      body { background: #fff; padding: 0; }
+      h1, p, .toolbar, .dl-single { display: none !important; }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 100%; }
+      .card-wrap { background: none; border: none; padding: 0; page-break-inside: avoid; }
+      canvas { border: 1px dashed #94a3b8; border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+  <h1>《星際探測紀元》AR 星球圖卡產生器</h1>
+  <p>每張圖卡皆內建獨特幾何特徵點，專為 MindAR 高辨識度設計。下載後請依 [0]～[9] 順序上傳編譯。</p>
+
+  <div class="toolbar">
+    <button onclick="downloadAll()">一鍵下載全部 10 張 PNG（供 MindAR 編譯）</button>
+    <button class="print-btn" onclick="window.print()">直接列印實體圖卡（建議霧面紙）</button>
+  </div>
+
+  <div id="grid" class="grid"></div>
+
+  <script>
+    const CARDS = [
+      { id: 0, zh: "太陽", en: "SUN", tag: "充電 +3 能量｜恆星", c1: "#f59e0b", c2: "#fef08a", bg: "#1c1206", style: "sun" },
+      { id: 1, zh: "水星", en: "MERCURY", tag: "充電 +2｜橘色岩質樣本", c1: "#9ca3af", c2: "#4b5563", bg: "#111827", style: "craters" },
+      { id: 2, zh: "金星", en: "VENUS", tag: "充電 +2｜橘色岩質樣本", c1: "#eab308", c2: "#a16207", bg: "#1a1506", style: "swirl" },
+      { id: 3, zh: "地球", en: "EARTH", tag: "充電 +2｜橘色岩質樣本", c1: "#2563eb", c2: "#16a34a", bg: "#081426", style: "earth" },
+      { id: 4, zh: "火星", en: "MARS", tag: "充電 +2｜橘色岩質樣本", c1: "#dc2626", c2: "#7f1d1d", bg: "#1f0b0b", style: "craters" },
+      { id: 5, zh: "小行星帶", en: "ASTEROID BELT", tag: "充電 +1｜經過須付 1 能量", c1: "#78716c", c2: "#d6d3d1", bg: "#141210", style: "belt" },
+      { id: 6, zh: "木星", en: "JUPITER", tag: "充電 +1｜藍色氣體樣本", c1: "#d97706", c2: "#fed7aa", bg: "#1c1208", style: "bands" },
+      { id: 7, zh: "土星", en: "SATURN", tag: "充電 +1｜藍色氣體樣本", c1: "#ca8a04", c2: "#fef08a", bg: "#1a1608", style: "ring" },
+      { id: 8, zh: "天王星", en: "URANUS", tag: "充電 +0｜藍色冰晶樣本", c1: "#06b6d4", c2: "#a5f3fc", bg: "#061a21", style: "tilt" },
+      { id: 9, zh: "海王星", en: "NEPTUNE", tag: "充電 +0｜藍色冰晶樣本", c1: "#1d4ed8", c2: "#60a5fa", bg: "#071029", style: "storm" }
+    ];
+
+    // 固定種子亂數（確保每張卡片的幾何特徵點完全不同且穩定）
+    function seededRandom(seed) {
+      let s = seed * 9301 + 49297;
+      return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+    }
+
+    function drawCard(card) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 600;
+      canvas.height = 600;
+      const ctx = canvas.getContext("2d");
+      const rand = seededRandom(card.id + 17);
+
+      // 1. 深色宇宙底色
+      ctx.fillStyle = card.bg;
+      ctx.fillRect(0, 0, 600, 600);
+
+      // 2. 獨特幾何星圖與特徵點（大幅提升 AR 辨識率）
+      ctx.strokeStyle = "rgba(255,255,255,0.18)";
+      ctx.lineWidth = 1.5;
+      const pts = [];
+      for (let i = 0; i < 24; i++) {
+        pts.push({ x: 40 + rand() * 520, y: 40 + rand() * 520 });
+      }
+      ctx.beginPath();
+      for (let i = 0; i < pts.length - 1; i++) {
+        if (rand() > 0.45) {
+          ctx.moveTo(pts[i].x, pts[i].y);
+          ctx.lineTo(pts[i + 1].x, pts[i + 1].y);
+        }
+      }
+      ctx.stroke();
+
+      pts.forEach((p, idx) => {
+        ctx.fillStyle = idx % 3 === 0 ? card.c2 : "#ffffff";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2 + rand() * 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 3. 四角高對比獨特條碼方塊（防止卡片互相混淆）
+      const corners = [[24, 24], [520, 24], [24, 520], [520, 520]];
+      corners.forEach(([cx, cy], cIdx) => {
+        ctx.strokeStyle = card.c1;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(cx, cy, 56, 56);
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            if (((card.id + 1) * (r + 2) * (c + 3) + cIdx) % 3 === 0) {
+              ctx.fillStyle = (r + c) % 2 === 0 ? "#ffffff" : card.c2;
+              ctx.fillRect(cx + 4 + c * 12, cy + 4 + r * 12, 10, 10);
+            }
+          }
+        }
+      });
+
+      // 4. 外框裝飾
+      ctx.strokeStyle = card.c1;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(14, 14, 572, 572);
+
+      // 5. 繪製天體本體
+      const cx = 300, cy = 285, rad = 125;
+      if (card.style === "belt") {
+        // 小行星帶多顆碎石
+        for (let i = 0; i < 32; i++) {
+          const ang = (i / 32) * Math.PI * 2;
+          const dist = 75 + rand() * 65;
+          const rx = cx + Math.cos(ang) * dist;
+          const ry = cy + Math.sin(ang) * dist * 0.65;
+          ctx.fillStyle = i % 2 === 0 ? card.c1 : card.c2;
+          ctx.beginPath();
+          ctx.moveTo(rx + 12, ry);
+          for (let k = 1; k <= 6; k++) {
+            const a2 = (k / 6) * Math.PI * 2;
+            const r2 = 8 + rand() * 10;
+            ctx.lineTo(rx + Math.cos(a2) * r2, ry + Math.sin(a2) * r2);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else {
+        // 太陽放射光芒
+        if (card.style === "sun") {
+          ctx.strokeStyle = card.c2;
+          ctx.lineWidth = 5;
+          for (let i = 0; i < 16; i++) {
+            const a = (i / 16) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(a) * (rad + 8), cy + Math.sin(a) * (rad + 8));
+            ctx.lineTo(cx + Math.cos(a) * (rad + 32), cy + Math.sin(a) * (rad + 32));
+            ctx.stroke();
+          }
+        }
+        // 球體主體
+        const grad = ctx.createRadialGradient(cx - 40, cy - 40, 20, cx, cy, rad);
+        grad.addColorStop(0, card.c2);
+        grad.addColorStop(1, card.c1);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 表面細節紋路
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.clip();
+
+        if (card.style === "craters") {
+          for (let i = 0; i < 14; i++) {
+            ctx.strokeStyle = "rgba(0,0,0,0.45)";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(cx - 90 + rand() * 180, cy - 90 + rand() * 180, 10 + rand() * 22, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        } else if (card.style === "bands" || card.style === "storm") {
+          for (let y = -110; y <= 110; y += 26) {
+            ctx.fillStyle = "rgba(255,255,255,0.22)";
+            ctx.fillRect(cx - rad, cy + y, rad * 2, 12);
+          }
+          ctx.fillStyle = card.style === "bands" ? "#b91c1c" : "#1e3a8a";
+          ctx.beginPath();
+          ctx.ellipse(cx + 35, cy + 28, 32, 18, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (card.style === "earth") {
+          ctx.fillStyle = "#16a34a";
+          for (let i = 0; i < 6; i++) {
+            ctx.beginPath();
+            ctx.ellipse(cx - 70 + rand() * 140, cy - 70 + rand() * 140, 25 + rand() * 30, 18 + rand() * 20, rand() * 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (card.style === "swirl") {
+          ctx.strokeStyle = "rgba(255,255,255,0.35)";
+          ctx.lineWidth = 8;
+          for (let i = -3; i <= 3; i++) {
+            ctx.beginPath();
+            ctx.moveTo(cx - rad, cy + i * 32);
+            ctx.bezierCurveTo(cx - 40, cy + i * 32 - 30, cx + 40, cy + i * 32 + 30, cx + rad, cy + i * 32);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // 土星環 / 天王星直立環
+        if (card.style === "ring" || card.style === "tilt") {
+          ctx.strokeStyle = card.c2;
+          ctx.lineWidth = card.style === "ring" ? 16 : 6;
+          ctx.beginPath();
+          const rot = card.style === "ring" ? -0.25 : 1.45;
+          ctx.ellipse(cx, cy, rad * 1.65, rad * 0.42, rot, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // 6. 標題與規則文字
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.font = "bold 44px 'Noto Sans TC', sans-serif";
+      ctx.fillText(`[${card.id}] ${card.zh}`, 300, 96);
+
+      ctx.fillStyle = card.c2;
+      ctx.font = "bold 20px monospace";
+      ctx.fillText(card.en, 300, 128);
+
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.fillRect(100, 492, 400, 44);
+      ctx.strokeStyle = card.c1;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(100, 492, 400, 44);
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 20px 'Noto Sans TC', sans-serif";
+      ctx.fillText(card.tag, 300, 522);
+
+      return canvas;
+    }
+
+    const canvases = [];
+    const grid = document.getElementById("grid");
+
+    CARDS.forEach(card => {
+      const wrap = document.createElement("div");
+      wrap.className = "card-wrap";
+      const canvas = drawCard(card);
+      canvases.push({ card, canvas });
+
+      const btn = document.createElement("button");
+      btn.className = "dl-single";
+      btn.textContent = `下載 ${card.id}_${card.zh}.png`;
+      btn.onclick = () => downloadOne(card, canvas);
+
+      wrap.appendChild(canvas);
+      wrap.appendChild(btn);
+      grid.appendChild(wrap);
+    });
+
+    function downloadOne(card, canvas) {
+      const a = document.createElement("a");
+      a.download = `${card.id}_${card.zh}.png`;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    }
+
+    function downloadAll() {
+      canvases.forEach(({ card, canvas }, idx) => {
+        setTimeout(() => downloadOne(card, canvas), idx * 250);
+      });
+    }
+  </script>
+</body>
+</html>
