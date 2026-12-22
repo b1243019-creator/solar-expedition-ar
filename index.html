@@ -118,6 +118,12 @@
     #qr-url { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #64748b; background: #0f172a; color: #fff; margin-bottom: 10px; }
     .hud-actions { display: flex; gap: 8px; pointer-events: auto; }
     #cards-link { text-decoration:none; display:inline-flex; align-items:center; justify-content:center; }
+    #ar-diagnostic {
+      position: fixed; left: 12px; bottom: 12px; z-index: 30;
+      max-width: calc(100% - 24px); background: rgba(15,23,42,.92);
+      border: 1px solid #475569; border-radius: 8px; padding: 8px 10px;
+      font-size: 12px; color: #cbd5e1; pointer-events: none;
+    }
   </style>
 </head>
 <body>
@@ -156,6 +162,7 @@
 
   <!-- 掃描提示 -->
   <div id="scan-hint" class="hidden">請將鏡頭對準任一張星球實體板塊</div>
+  <div id="ar-diagnostic" class="hidden">辨識診斷：等待開始</div>
 
   <!-- 3. 偵測到星球後的底部面板 -->
   <div id="planet-panel" class="hidden">
@@ -356,6 +363,9 @@
 
       if (mode === "ar") {
         document.getElementById("scan-hint").classList.remove("hidden");
+        const diagnostic = document.getElementById("ar-diagnostic");
+        diagnostic.classList.remove("hidden");
+        diagnostic.textContent = `辨識診斷：載入 ${state.targetFile}（若長時間不變，通常是 target 未載入或未辨識到）`;
         initARScene(state.targetFile);
       } else {
         initSimScene();
@@ -421,11 +431,22 @@
           ${targetsHTML}
         </a-scene>
       `;
+      const scene = document.querySelector("#scene-container a-scene");
+      scene.addEventListener("arReady", () => {
+        document.getElementById("ar-diagnostic").textContent =
+          `辨識診斷：相機與辨識檔已就緒（${targetFile}）`;
+      });
+      scene.addEventListener("arError", (event) => {
+        document.getElementById("ar-diagnostic").textContent =
+          `辨識診斷：AR載入錯誤 ${event?.detail?.error || event?.detail || ""}`;
+      });
 
       // 穩定辨識：連續偵測同一張卡一段時間才開啟；MindAR 單次 targetFound 不代表準確辨識。
       PLANETS.forEach(p => {
         const el = document.getElementById(`target-${p.id}`);
         el.addEventListener("targetFound", () => {
+          document.getElementById("ar-diagnostic").textContent =
+            `辨識診斷：看到 targetIndex ${p.id}（候選 ${PLANETS[p.id].name}）`;
           state.scanCandidate = p.id;
           if (state.scanStableTimer) clearTimeout(state.scanStableTimer);
           state.scanStableTimer = setTimeout(() => {
