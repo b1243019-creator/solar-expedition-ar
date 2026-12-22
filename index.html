@@ -135,6 +135,7 @@
       </div>
       <div style="display:flex; flex-direction:column; gap:10px;">
         <button onclick="startGame('ar')">啟動實體 AR 掃描模式</button>
+        <button class="warning" onclick="startGame('ar','targets (1).mind')">僅測試太陽卡（單一 targets）</button>
         <button class="secondary" onclick="startGame('sim')">模擬測試模式（無圖卡可用）</button>
         <a href="./map.html" style="border-radius:8px;padding:10px 16px;background:#334155;color:#fff;text-decoration:none;font-weight:600;">開啟可列印地圖與規則</a>
       </div>
@@ -327,6 +328,7 @@
       quizCorrectCount: 0,
       correctAnswers: 0,
       learnedPlanets: new Set(),
+      targetFile: "./targets.mind",
       scanCandidate: null,
       scanStableTimer: null
     };
@@ -342,8 +344,9 @@
       return { ...MISSION_POOL[idx], uid: Date.now() + Math.random() };
     }
 
-    function startGame(mode) {
+    function startGame(mode, targetFile) {
       state.mode = mode;
+      state.targetFile = targetFile || "./targets.mind";
       state.score = 0;
       state.missions = [drawMission(), drawMission()];
       document.getElementById("goal-val").textContent = state.goal;
@@ -353,7 +356,7 @@
 
       if (mode === "ar") {
         document.getElementById("scan-hint").classList.remove("hidden");
-        initARScene();
+        initARScene(state.targetFile);
       } else {
         initSimScene();
       }
@@ -403,7 +406,7 @@
       `;
     }
 
-    function initARScene() {
+    function initARScene(targetFile) {
       const targetsHTML = PLANETS.map(p => `
         <a-entity id="target-${p.id}" mindar-image-target="targetIndex: ${p.id}">
           ${buildPlanet3DHTML(p)}
@@ -411,7 +414,7 @@
       `).join("");
 
       document.getElementById("scene-container").innerHTML = `
-        <a-scene mindar-image="imageTargetSrc: ./targets.mind;" color-space="sRGB"
+        <a-scene mindar-image="imageTargetSrc: ${targetFile};" color-space="sRGB"
           renderer="colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false"
           device-orientation-permission-ui="enabled: false">
           <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
