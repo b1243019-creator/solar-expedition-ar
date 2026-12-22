@@ -337,7 +337,9 @@
       learnedPlanets: new Set(),
       targetFile: "./targets.mind",
       scanCandidate: null,
-      scanStableTimer: null
+      scanStableTimer: null,
+      qrLockedId: null,
+      qrDetectorTimer: null
     };
 
     function selectGoal(num, btn) {
@@ -431,6 +433,7 @@
           ${targetsHTML}
         </a-scene>
       `;
+      startQrCardDetector();
       const scene = document.querySelector("#scene-container a-scene");
       scene.addEventListener("arReady", () => {
         document.getElementById("ar-diagnostic").textContent =
@@ -445,6 +448,7 @@
       PLANETS.forEach(p => {
         const el = document.getElementById(`target-${p.id}`);
         el.addEventListener("targetFound", () => {
+          if (state.qrLockedId !== null) return;
           document.getElementById("ar-diagnostic").textContent =
             `辨識診斷：看到 targetIndex ${p.id}（候選 ${PLANETS[p.id].name}）`;
           state.scanCandidate = p.id;
@@ -460,6 +464,36 @@
           }
         });
       });
+    }
+
+    function startQrCardDetector() {
+      if (!("BarcodeDetector" in window)) {
+        document.getElementById("ar-diagnostic").textContent =
+          "辨識診斷：此瀏覽器不支援 QR 即時辨識；可使用手動選卡";
+        return;
+      }
+
+      const detector = new BarcodeDetector({ formats: ["qr_code"] });
+      if (state.qrDetectorTimer) clearInterval(state.qrDetectorTimer);
+      state.qrDetectorTimer = setInterval(async () => {
+        if (state.qrLockedId !== null) return;
+        const video = document.querySelector("#scene-container video");
+        if (!video || video.readyState < 2) return;
+        try {
+          const barcodes = await detector.detect(video);
+          for (const barcode of barcodes) {
+            const match = /^SOLAR-CARD:(\d)$/.exec((barcode.rawValue || "").trim());
+            if (!match) continue;
+            const id = Number(match[1]);
+            if (!PLANETS[id]) continue;
+            state.qrLockedId = id;
+            document.getElementById("ar-diagnostic").textContent =
+              `辨識診斷：QR 確認卡片 [${id}] ${PLANETS[id].name}`;
+            onPlanetDetected(id);
+            return;
+          }
+        } catch (_) {}
+      }, 650);
     }
 
     function initSimScene() {
@@ -653,6 +687,7 @@
     function selectManualPlanet(id) {
       closeModal("manual-picker");
       state.currentPlanetId = id;
+      state.qrLockedId = id;
       onPlanetDetected(id);
     }
 

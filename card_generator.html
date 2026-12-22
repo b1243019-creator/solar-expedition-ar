@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <title>星際探測紀元 - 10張 AR 星球圖卡產生器</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: "Noto Sans TC", -apple-system, sans-serif; }
     body { margin: 0; padding: 24px; background: #0f172a; color: #f8fafc; text-align: center; }
@@ -67,7 +68,28 @@
       return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
     }
 
-    function drawCard(card) {
+    async function qrSource(text) {
+      if (typeof QRCode === "undefined") return null;
+      const host = document.createElement("div");
+      host.style.position = "fixed";
+      host.style.left = "-10000px";
+      document.body.appendChild(host);
+      new QRCode(host, { text, width: 96, height: 96, correctLevel: QRCode.CorrectLevel.M });
+      await new Promise(resolve => setTimeout(resolve, 30));
+      const canvas = host.querySelector("canvas");
+      const img = host.querySelector("img");
+      let source = canvas;
+      if (!source && img) {
+        source = await new Promise(resolve => {
+          if (img.complete) resolve(img);
+          else img.onload = () => resolve(img);
+        });
+      }
+      host.remove();
+      return source;
+    }
+
+    async function drawCard(card) {
       const canvas = document.createElement("canvas");
       canvas.width = 600;
       canvas.height = 600;
@@ -237,16 +259,24 @@
       ctx.font = "bold 20px 'Noto Sans TC', sans-serif";
       ctx.fillText(card.tag, 300, 522);
 
+      const qr = await qrSource(`SOLAR-CARD:${card.id}`);
+      if (qr) {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(18, 18, 112, 112);
+        ctx.drawImage(qr, 26, 26, 96, 96);
+      }
+
       return canvas;
     }
 
     const canvases = [];
     const grid = document.getElementById("grid");
-
-    CARDS.forEach(card => {
+    
+    async function renderCards() {
+      for (const card of CARDS) {
       const wrap = document.createElement("div");
       wrap.className = "card-wrap";
-      const canvas = drawCard(card);
+      const canvas = await drawCard(card);
       canvases.push({ card, canvas });
 
       const btn = document.createElement("button");
@@ -257,7 +287,10 @@
       wrap.appendChild(canvas);
       wrap.appendChild(btn);
       grid.appendChild(wrap);
-    });
+      }
+    }
+
+    renderCards();
 
     function downloadOne(card, canvas) {
       const a = document.createElement("a");
